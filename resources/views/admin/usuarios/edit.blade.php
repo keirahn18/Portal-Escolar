@@ -15,13 +15,13 @@
             
             <div class="border-b border-slate-100 pb-4">
                 <h2 class="text-xl sm:text-2xl font-bold text-slate-800">Modificar Datos de Usuario</h2>
-                <p class="text-sm text-slate-500 mt-1">Usuario: {{ $usuario->nombre }} {{$usuario->apellido }}</p>
+                <p class="text-sm text-slate-500 mt-1">Usuario: {{ $usuario->nombre }} {{ $usuario->apellido }}</p>
             </div>
 
             @if ($errors->any())
                 <div class="bg-red-50 border-l-4 border-red-600 p-4 rounded-r-xl text-sm text-red-700 shadow-sm">
                     <ul class="list-disc list-inside space-y-1">
-                        @foreach ($errors->all() as$error)
+                        @foreach ($errors->all() as $error)
                             <li>{{ $error }}</li>
                         @endforeach
                     </ul>
@@ -55,4 +55,65 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label for="turno" class="block text-sm font-semibold text-slate-700 mb-1">Turno (Opcional)</label>
-                        <select name="
+                        <select name="turno" id="turno"
+                            class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none bg-white cursor-pointer">
+                            <option value="" {{ old('turno', $usuario->turno) == '' ? 'selected' : '' }}>Sin asignar</option>
+                            <option value="M" {{ old('turno', $usuario->turno) == 'M' ? 'selected' : '' }}>M (Mañana)</option>
+                            <option value="T" {{ old('turno', $usuario->turno) == 'T' ? 'selected' : '' }}>T (Tarde)</option>
+                            
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="grado_seccion" class="block text-sm font-semibold text-slate-700 mb-1">Grado / Sección (Opcional)</label>
+                        <input type="text" name="grado_seccion" id="grado_seccion" value="{{ old('grado_seccion', $usuario->grado_seccion) }}" placeholder="Ej: 5°A, HEEF"
+                            class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="area_especial" class="block text-sm font-semibold text-slate-700 mb-1">Área Especial (Opcional)</label>
+                    <select name="area_especial" id="area_especial"
+                        class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none bg-white cursor-pointer">
+                        <option value="">Ninguna (docente de grado)</option>
+                        @foreach (['Música', 'Educación Física', 'Folklore', 'Plástica'] as $area)
+                            <option value="{{ $area }}" {{ old('area_especial', $usuario->area_especial) === $area ? 'selected' : '' }}>{{ $area }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="password" class="block text-sm font-semibold text-slate-700 mb-1">Nueva Contraseña (Opcional)</label>
+                    <input type="password" name="password" id="password" placeholder="Dejar en blanco para mantener la actual"
+                        class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
+                </div>
+
+                <div>
+                    <label for="fk_id_rol" class="block text-sm font-semibold text-slate-700 mb-1">Rol</label>
+                    <select name="fk_id_rol" id="fk_id_rol" required
+                        class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none cursor-pointer">
+                        @foreach ($roles as $rol)
+                            <option value="{{ $rol->id_rol }}" {{ old('fk_id_rol', $usuario->fk_id_rol) == $rol->id_rol ? 'selected' : '' }}>
+                                {{ $rol->nombre }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="pt-2">
+                    <button type="submit" 
+                        class="w-full bg-sky-600 hover:bg-sky-700 active:scale-[0.99] text-white font-semibold py-3 rounded-xl transition duration-200 shadow-md">
+                        Guardar Cambios
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </main>
+
+    <footer class="text-center py-4 text-xs text-slate-400">
+        E.P.E.P. N° 436 "Simón Bolívar" - Formosa
+    </footer>
+
+</body>
+</html>
