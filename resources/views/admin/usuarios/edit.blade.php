@@ -52,6 +52,25 @@
                         class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
                 </div>
 
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="turno" class="block text-sm font-semibold text-slate-700 mb-1">Turno (Opcional)</label>
+                        <select name="turno" id="turno"
+                            class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none bg-white cursor-pointer">
+                            <option value="" {{ old('turno', $usuario->turno) == '' ? 'selected' : '' }}>Sin asignar</option>
+                            <option value="M" {{ old('turno', $usuario->turno) == 'M' ? 'selected' : '' }}>M (Mañana)</option>
+                            <option value="T" {{ old('turno', $usuario->turno) == 'T' ? 'selected' : '' }}>T (Tarde)</option>
+                            
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="grado_seccion" class="block text-sm font-semibold text-slate-700 mb-1">Grado / Sección (Opcional)</label>
+                        <input type="text" name="grado_seccion" id="grado_seccion" value="{{ old('grado_seccion', $usuario->grado_seccion) }}" placeholder="Ej: 5°A, HEEF"
+                            class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
+                    </div>
+                </div>
+
                 <div>
                     <label for="password" class="block text-sm font-semibold text-slate-700 mb-1">Nueva Contraseña (Opcional)</label>
                     <input type="password" name="password" id="password" placeholder="Dejar en blanco para mantener la actual"
