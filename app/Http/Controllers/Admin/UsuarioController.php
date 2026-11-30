@@ -62,6 +62,8 @@ class UsuarioController extends Controller
                 'unique:usuarios,email',
                 'regex:/^esc-[0-9]{7,8}@gmail\.com$/i'
             ],
+            'turno' => ['nullable', 'string', 'max:20'],
+            'grado_seccion' => ['nullable', 'string', 'max:50'],
             'password' => ['required', 'string', 'min:8'],
             'fk_id_rol' => ['required', 'exists:rols,id_rol'],
         ], [
@@ -70,6 +72,8 @@ class UsuarioController extends Controller
             'email.required' => 'El correo electrónico es obligatorio.',
             'email.unique' => 'Este correo/DNI ya se encuentra registrado.',
             'email.regex' => 'El formato debe ser obligatorio: esc-DNI@gmail.com (Ej: esc-40123456@gmail.com).',
+            'turno.max' => 'El turno no puede superar los 20 caracteres.',
+            'grado_seccion.max' => 'El grado/sección no puede superar los 50 caracteres.',
             'password.required' => 'La contraseña es obligatoria.',
             'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
             'fk_id_rol.required' => 'Debés seleccionar un rol.',
@@ -81,6 +85,8 @@ class UsuarioController extends Controller
             'nombre' => trim($request->nombre),
             'apellido' => trim($request->apellido),
             'email' => strtolower(trim($request->email)),
+            'turno' => $request->filled('turno') ? trim($request->turno) : null,
+            'grado_seccion' => $request->filled('grado_seccion') ? trim($request->grado_seccion) : null,
             'password' => $request->password, // El cast 'password' => 'hashed' lo encripta
             'fk_id_rol' => $request->fk_id_rol,
             'fk_id_institucion' => $institucion->id_institucion,
@@ -123,15 +129,21 @@ class UsuarioController extends Controller
                 'unique:usuarios,email,' . $usuario->id_usuario . ',id_usuario',
                 'regex:/^esc-[0-9]{7,8}@gmail\.com$/i'
             ],
+            'turno' => ['nullable', 'string', 'max:20'],
+            'grado_seccion' => ['nullable', 'string', 'max:50'],
             'fk_id_rol' => ['required', 'exists:rols,id_rol'],
         ], [
             'email.regex' => 'El formato debe ser esc-DNI@gmail.com.',
             'email.unique' => 'Este correo ya lo está usando otro usuario.',
+            'turno.max' => 'El turno no puede superar los 20 caracteres.',
+            'grado_seccion.max' => 'El grado/sección no puede superar los 50 caracteres.',
         ]);
 
         $usuario->nombre = trim($request->nombre);
         $usuario->apellido = trim($request->apellido);
         $usuario->email = strtolower(trim($request->email));
+        $usuario->turno = $request->filled('turno') ? trim($request->turno) : null;
+        $usuario->grado_seccion = $request->filled('grado_seccion') ? trim($request->grado_seccion) : null;
         $usuario->fk_id_rol = $request->fk_id_rol;
 
         if ($request->filled('password')) {

@@ -48,6 +48,8 @@
                         <tr>
                             <th class="py-4 px-6">Usuario / Personal</th>
                             <th class="py-4 px-6">Correo Institucional (esc-DNI@gmail.com)</th>
+                            <th class="py-4 px-6">Turno</th>
+                            <th class="py-4 px-6">Grado / Sección</th>
                             <th class="py-4 px-6">Rol Asignado</th>
                             <th class="py-4 px-6 text-right">Acciones</th>
                         </tr>
@@ -71,6 +73,28 @@
                                 <!-- Correo -->
                                 <td class="py-4 px-6 font-mono text-xs text-slate-600">
                                     {{ $user->email }}
+                                </td>
+
+                                <!-- Turno -->
+                                <td class="py-4 px-6">
+                                    @if ($user->turno)
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                                            {{ $user->turno }}
+                                        </span>
+                                    @else
+                                        <span class="text-xs text-slate-400">—</span>
+                                    @endif
+                                </td>
+
+                                <!-- Grado / Sección -->
+                                <td class="py-4 px-6">
+                                    @if ($user->grado_seccion)
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                            {{ $user->grado_seccion }}
+                                        </span>
+                                    @else
+                                        <span class="text-xs text-slate-400">—</span>
+                                    @endif
                                 </td>
 
                                 <!-- Badge de Rol -->
@@ -101,7 +125,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="text-center py-12 text-slate-400">
+                                <td colspan="6" class="text-center py-12 text-slate-400">
                                     <p class="text-base font-semibold">No se encontraron usuarios registrados</p>
                                     <p class="text-xs mt-1">Hacé clic en "+ Registrar Nuevo Personal" para dar de alta cuentas.</p>
                                 </td>

@@ -19,7 +19,10 @@ class Usuario extends Authenticatable
         'nombre',
         'apellido',
         'email',
+        'turno',
+        'grado_seccion',
         'password',
+
         'remember_token',
     ];
 
