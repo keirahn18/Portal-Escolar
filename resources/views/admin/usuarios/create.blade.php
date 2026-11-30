@@ -27,7 +27,7 @@
             <div class="bg-red-50 border-l-4 border-red-600 p-4 rounded-r-xl text-sm text-red-700 shadow-sm">
                 <p class="font-semibold mb-1">Por favor corregí los siguientes problemas:</p>
                 <ul class="list-disc list-inside space-y-1">
-                    @foreach ($errors->all() as$error)
+                    @foreach ($errors->all() as $error)
                     <li>{{ $error }}</li>
                     @endforeach
                 </ul>
@@ -95,4 +95,96 @@
 
                 <!-- Área Especial -->
                 <div>
-                    <label for="area_especial" class="block text-sm font-semibold
+                    <label for="area_especial" class="block text-sm font-semibold text-slate-700 mb-1">Área Especial</label>
+                    <select
+                        name="area_especial"
+                        id="area_especial"
+                        class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition text-slate-800 bg-slate-50/50 focus:bg-white cursor-pointer"
+                    >
+                        <option value="">-- Sin área especial --</option>
+                        <option value="Música" {{ old('area_especial') === 'Música' ? 'selected' : '' }}>Música</option>
+                        <option value="Plástica" {{ old('area_especial') === 'Plástica' ? 'selected' : '' }}>Plástica</option>
+                        <option value="Folklore" {{ old('area_especial') === 'Folklore' ? 'selected' : '' }}>Folklore</option>
+                        <option value="Educación física" {{ old('area_especial') === 'Educación física' ? 'selected' : '' }}>Educación física</option>
+                    </select>
+                </div>
+
+                <!-- Contraseña Inicial -->
+                <div>
+                    <label for="password" class="block text-sm font-semibold text-slate-700 mb-1">Contraseña Inicial</label>
+                    <div class="relative flex items-center">
+                        <input
+                            type="password"
+                            name="password"
+                            id="password"
+                            placeholder="Mínimo 8 caracteres"
+                            class="w-full pr-11 px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
+                        >
+                        <button
+                            type="button"
+                            id="togglePassword"
+                            aria-label="Mostrar u ocultar contraseña"
+                            class="absolute right-3 text-slate-400 hover:text-slate-600 focus:outline-none"
+                        >
+                            <!-- Ojito abierto -->
+                            <svg id="iconEyeOpen" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                            </svg>
+                            <!-- Ojito tachado -->
+                            <svg id="iconEyeClosed" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Selección de Rol -->
+                <div>
+                    <label for="fk_id_rol" class="block text-sm font-semibold text-slate-700 mb-1">Rol a Asignar</label>
+                    <select name="fk_id_rol" id="fk_id_rol" required
+                        class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition text-slate-800 bg-slate-50/50 focus:bg-white cursor-pointer">
+                        <option value="">-- Seleccionar Rol --</option>
+                        @foreach ($roles as $rol)
+                        <option value="{{ $rol->id_rol }}" {{ old('fk_id_rol') == $rol->id_rol ? 'selected' : '' }}>
+                            {{ $rol->nombre }}
+                        </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <!-- Botón de Registro -->
+                <div class="pt-2">
+                    <button type="submit"
+                        class="w-full bg-sky-600 hover:bg-sky-700 active:scale-[0.99] text-white font-semibold py-3 rounded-xl transition duration-200 shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2">
+                        Guardar y Registrar Usuario
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </main>
+
+    <footer class="text-center py-4 text-xs text-slate-400">
+        E.P.E.P. N° 436 "Simón Bolívar" - Formosa
+    </footer>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const passwordInput = document.getElementById('password');
+        const toggleBtn = document.getElementById('togglePassword');
+        const eyeOpen = document.getElementById('iconEyeOpen');
+        const eyeClosed = document.getElementById('iconEyeClosed');
+
+        if (!passwordInput || !toggleBtn) return;
+
+        toggleBtn.addEventListener('click', function () {
+            const mostrar = passwordInput.type === 'password';
+            passwordInput.type = mostrar ? 'text' : 'password';
+            eyeOpen.classList.toggle('hidden', mostrar);
+            eyeClosed.classList.toggle('hidden', !mostrar);
+        });
+    });
+</script>
+</body>
+
+</html>
