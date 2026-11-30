@@ -40,8 +40,8 @@
                 <!-- Nombre y Apellido -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label for="nombres" class="block text-sm font-semibold text-slate-700 mb-1">Nombres</label>
-                        <input type="text" name="nombres" id="nombres" value="{{ old('nombres') }}" required autofocus
+                        <label for="nombre" class="block text-sm font-semibold text-slate-700 mb-1">Nombre</label>
+                        <input type="text" name="nombre" id="nombre" value="{{ old('nombre') }}" required autofocus
                             placeholder="Ej: María"
                             class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition text-slate-800 bg-slate-50/50 focus:bg-white">
                     </div>
