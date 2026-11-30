@@ -50,6 +50,7 @@
                             <th class="py-4 px-6">Correo Institucional (esc-DNI@gmail.com)</th>
                             <th class="py-4 px-6">Turno</th>
                             <th class="py-4 px-6">Grado / Sección</th>
+                            <th class="py-4 px-6">Área Especial</th>
                             <th class="py-4 px-6">Rol Asignado</th>
                             <th class="py-4 px-6 text-right">Acciones</th>
                         </tr>
@@ -97,6 +98,17 @@
                                     @endif
                                 </td>
 
+                                <!-- Área Especial -->
+                                <td class="py-4 px-6">
+                                    @if ($user->area_especial)
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">
+                                            {{ $user->area_especial }}
+                                        </span>
+                                    @else
+                                        <span class="text-xs text-slate-400">—</span>
+                                    @endif
+                                </td>
+
                                 <!-- Badge de Rol -->
                                 <td class="py-4 px-6">
                                     <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold shadow-xs {{ $user->rol->nombre === 'Administrador' ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-sky-100 text-sky-800 border border-sky-200' }}">
@@ -125,7 +137,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="text-center py-12 text-slate-400">
+                                <td colspan="7" class="text-center py-12 text-slate-400">
                                     <p class="text-base font-semibold">No se encontraron usuarios registrados</p>
                                     <p class="text-xs mt-1">Hacé clic en "+ Registrar Nuevo Personal" para dar de alta cuentas.</p>
                                 </td>

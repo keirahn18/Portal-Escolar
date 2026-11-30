@@ -22,6 +22,7 @@ class Usuario extends Authenticatable
         'turno',
         'grado_seccion',
         'password',
+        'area_especial',
 
         'remember_token',
     ];
