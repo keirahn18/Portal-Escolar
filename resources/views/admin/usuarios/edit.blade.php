@@ -76,7 +76,7 @@
                     <select name="area_especial" id="area_especial"
                         class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none bg-white cursor-pointer">
                         <option value="">Ninguna (docente de grado)</option>
-                        @foreach (['Música', 'Educación Física', 'Folklore', 'Plástica'] as $area)
+                        @foreach (['Música', 'Educación física', 'Folklore', 'Plástica'] as $area)
                             <option value="{{ $area }}" {{ old('area_especial', $usuario->area_especial) === $area ? 'selected' : '' }}>{{ $area }}</option>
                         @endforeach
                     </select>
