@@ -65,7 +65,33 @@
                         class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition text-slate-800 bg-slate-50/50 focus:bg-white">
                     <p class="text-xs text-slate-400 mt-1">Formato obligatorio otorgado por dirección: <code>esc-[Número de DNI]@gmail.com</code></p>
                 </div>
+<!-- Turno y Grado/Sección -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div>
+        <label for="turno" class="block text-sm font-semibold text-slate-700 mb-1">Turno</label>
+        <select
+            name="turno"
+            id="turno"
+            class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
+        >
+            <option value="">-- Seleccionar Turno --</option>
+            <option value="M">M (Mañana)</option>
+            <option value="T">T (Tarde)</option>
+    
+        </select>
+    </div>
 
+    <div>
+        <label for="grado_seccion" class="block text-sm font-semibold text-slate-700 mb-1">Grado / Sección</label>
+        <input
+            type="text"
+            name="grado_seccion"
+            id="grado_seccion"
+            placeholder="Ej: 5°A "
+            class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
+        >
+    </div>
+</div>
                 <!-- Contraseña Inicial -->
 <div>
     <label for="password" class="block text-sm font-semibold text-slate-700 mb-1">Contraseña Inicial</label>
