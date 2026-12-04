@@ -52,12 +52,15 @@
 
                 <div class="relative z-10 my-auto space-y-4">
                     
-                    <!-- Tarjeta del Logo con animación Hover -->
-                    <div class="bg-white/95 backdrop-blur p-4 sm:p-5 rounded-3xl shadow-xl inline-block transform hover:scale-105 transition-all duration-300 border border-sky-100 group">
+                                       <!-- Tarjeta del Logo: al hacer clic vuelve al portal público -->
+                    <a href="{{ route('portal.index') }}"
+                       title="Volver al portal de la escuela"
+                       aria-label="Volver al portal de la escuela"
+                       class="bg-white/95 backdrop-blur p-4 sm:p-5 rounded-3xl shadow-xl inline-block transform hover:scale-105 transition-all duration-300 border border-sky-100 group cursor-pointer">
                         <img src="{{ asset('images/logo.jpeg') }}" 
                              alt="Escudo E.P.E.P. N° 436 Simón Bolívar" 
                              class="h-28 sm:h-36 mx-auto object-contain transition-transform duration-500 group-hover:rotate-1">
-                    </div>
+                    </a>
 
                     <div>
                         <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white drop-shadow-sm">E.P.E.P. N° 436</h2>
@@ -132,8 +135,12 @@
                     </button>
                 </form>
 
-                <div class="text-center pt-2">
+                              <div class="text-center pt-2">
                     <span class="text-xs text-slate-400 font-medium">Exclusivo para Directivos y Docentes</span>
+                    <a href="{{ route('portal.index') }}"
+                       class="block text-sm font-semibold text-sky-600 hover:text-sky-800 mt-3 transition">
+                        ← Volver al portal de la escuela
+                    </a>
                 </div>
 
             </div>
