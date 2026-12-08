@@ -320,11 +320,7 @@
                 <p class="mt-1">Información actualizada para estudiantes, familias y docentes.</p>
             </div>
 
-            <div class="md:text-right">
-                <a href="{{ route('login') }}" class="text-xs font-semibold text-sky-400 hover:text-sky-300 transition">
-                    Acceso al Panel Administrativo →
-                </a>
-            </div>
+            
         </div>
     </footer>
 
