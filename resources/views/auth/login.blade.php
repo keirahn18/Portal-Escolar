@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Acceso Institucional - E.P.E.P. N° 436 Simón Bolívar</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('images/logo.jpeg') }}" sizes="32x32">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     
     <!-- Animaciones personalizadas mediante Keyframes -->

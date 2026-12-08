@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Consultas de Familias - E.P.E.P. N° 436</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('images/logo.jpeg') }}" sizes="32x32">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 

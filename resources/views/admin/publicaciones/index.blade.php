@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gestión de Noticias - E.P.E.P. N° 436</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('images/logo.jpeg') }}" sizes="32x32">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-slate-100 min-h-full flex flex-col justify-between font-sans text-slate-800 antialiased overflow-y-auto">
