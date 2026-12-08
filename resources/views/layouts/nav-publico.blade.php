@@ -60,7 +60,7 @@
         <a href="{{ route('portal.index') }}#calendario" onclick="document.getElementById('public-mobile-menu').classList.add('hidden')" class="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-sky-50">
             Calendario de Eventos
         </a>
-        <div class="pt-2 border-t border-slate-100">
+        <!-- <div class="pt-2 border-t border-slate-100">
             @auth
                 <a href="{{ route('admin.dashboard') }}" class="block text-center bg-sky-600 text-white text-sm font-bold py-2.5 rounded-xl">
                     Ir al Panel Administrativo
@@ -70,6 +70,6 @@
                     Acceso Docentes / Directivos
                 </a>
             @endauth
-        </div>
+        </div> -->
     </div>
 </nav>
