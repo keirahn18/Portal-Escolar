@@ -10,6 +10,7 @@ use App\Models\MensajeConsulta;
 use App\Models\PreguntaFrecuente;
 use App\Models\Publicacion;
 use App\Models\Usuario;
+use App\Notifications\EventoAsignadoDocente;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -409,14 +410,24 @@ TXT;
                 'fecha'          => now(),
             ]);
 
-            if ($docenteAsignado && class_exists(Auditoria::class)) {
-                Auditoria::registrar(
-                    $docenteAsignado->id_usuario,
-                    'asignacion_automatica_consulta',
-                    'consulta',
-                    $consulta->id_consulta,
-                    "Consulta {$codigo} delegada automáticamente a Prof. {$docenteAsignado->nombre} {$docenteAsignado->apellido}."
-                );
+            // Notificar en Bandeja de Entrada (BD) y en tiempo real (WebSocket)
+            if ($docenteAsignado) {
+                $docenteAsignado->notify(new EventoAsignadoDocente($consulta));
+
+                if (class_exists(Auditoria::class)) {
+                    Auditoria::registrar(
+                        $docenteAsignado->id_usuario,
+                        'asignacion_automatica_consulta',
+                        'consulta',
+                        $consulta->id_consulta,
+                        "Consulta {$codigo} delegada automáticamente a Prof. {$docenteAsignado->nombre} {$docenteAsignado->apellido}."
+                    );
+                }
+            } else {
+                $admins = Usuario::whereHas('rol', fn($q) => $q->whereRaw('LOWER(nombre) = ?', ['administrador']))->get();
+                foreach ($admins as $admin) {
+                    $admin->notify(new EventoAsignadoDocente($consulta, false, (int) $admin->id_usuario));
+                }
             }
 
             return response()->json([
@@ -502,6 +513,14 @@ TXT;
             ]);
 
             $consulta->update(['estado' => 'pendiente']);
+
+            // Notificar en tiempo real al docente encargado cuando responde la familia
+            if ($consulta->fk_id_usuario) {
+                $docente = Usuario::find($consulta->fk_id_usuario);
+                if ($docente) {
+                    $docente->notify(new EventoAsignadoDocente($consulta, true));
+                }
+            }
 
             return response()->json([
                 'ok'      => true,

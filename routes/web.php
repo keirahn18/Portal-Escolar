@@ -69,6 +69,23 @@ Route::middleware(['auth'])->prefix('admin')->group(function () {
     });
 
     // Notificaciones y eventos en tiempo real
+    Route::get('/notificaciones/feed', function () {
+        $user = auth()->user();
+
+        return response()->json([
+            'no_leidas' => $user->unreadNotifications()->count(),
+            'items'     => $user->notifications()->take(12)->get()->map(fn ($n) => [
+                'id'          => $n->id,
+                'leida'       => !is_null($n->read_at),
+                'mensaje'     => $n->data['mensaje'] ?? 'Nueva notificación institucional',
+                'url'         => $n->data['url'] ?? '#',
+                'hora_inicio' => $n->data['hora_inicio'] ?? null,
+                'lugar'       => $n->data['lugar'] ?? null,
+                'hace'        => $n->created_at->diffForHumans(),
+            ]),
+        ]);
+    })->name('admin.notificaciones.feed');
+
     Route::post('/notificaciones/{id}/leer', function ($id) {
         $notificacion = auth()->user()->notifications()->findOrFail($id);
         $notificacion->markAsRead();

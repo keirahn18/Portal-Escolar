@@ -88,14 +88,12 @@
                          class="hidden absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-slate-200 z-50 overflow-hidden">
                         <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                             <span class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Bandeja de Entrada</span>
-                            @if($noLeidas->count() > 0)
-                                <form action="{{ route('admin.notificaciones.leerTodas') }}" method="POST">
-                                    @csrf
-                                    <button type="submit" class="text-[11px] font-semibold text-sky-700 hover:underline cursor-pointer">
-                                        Marcar todas leídas
-                                    </button>
-                                </form>
-                            @endif
+                            <form id="form-marcar-todas" action="{{ route('admin.notificaciones.leerTodas', [], false) }}" method="POST" class="{{ $noLeidas->count() > 0 ? '' : 'hidden' }}">
+                                @csrf
+                                <button type="submit" class="text-[11px] font-semibold text-sky-700 hover:underline cursor-pointer">
+                                    Marcar todas leídas
+                                </button>
+                            </form>
                         </div>
 
                         <div id="lista-notificaciones" class="max-h-80 overflow-y-auto divide-y divide-slate-100">
@@ -218,80 +216,128 @@
     </div>
 </nav>
 
-<!-- Toast Flotante para Notificación en Tiempo Real (Docente Encargado) -->
+<!-- Toast Flotante para Notificación en Tiempo Real (Eventos y Consultas) -->
 <div id="toast-notificacion" class="hidden fixed bottom-5 right-5 max-w-sm bg-slate-900 text-white p-4 rounded-2xl shadow-2xl border border-slate-700 z-50 space-y-2.5">
     <div class="flex items-start justify-between gap-2">
-        <span class="text-xs font-bold text-amber-400 uppercase tracking-wider">📌 Nueva Asignación de Evento</span>
-        <button type="button" onclick="document.getElementById('toast-notificacion').classList.add('hidden')" class="text-slate-400 hover:text-white text-base leading-none">&times;</button>
+        <span id="toast-notificacion-titulo" class="text-xs font-bold text-amber-400 uppercase tracking-wider">📌 Nueva Notificación</span>
+        <button type="button" onclick="document.getElementById('toast-notificacion').classList.add('hidden')" class="text-slate-400 hover:text-white text-base leading-none cursor-pointer">&times;</button>
     </div>
     <p id="toast-notificacion-texto" class="text-xs text-slate-200 leading-relaxed"></p>
     <div class="text-right">
-        <a href="{{ route('admin.eventos.index') }}" class="inline-block bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold px-3.5 py-1.5 rounded-lg transition">
-            Ver en Calendario
+        <a id="toast-notificacion-link" href="{{ route('admin.eventos.index', [], false) }}" class="inline-block bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold px-3.5 py-1.5 rounded-lg transition">
+            Ver detalle
         </a>
     </div>
 </div>
 
 <script>
     const userIdActual = @json($usuarioActual->id_usuario);
+    let totalNoLeidasPrevio = {{ $noLeidas->count() }};
 
-    document.addEventListener('DOMContentLoaded', function () {
-        // Cerrar bandeja al hacer clic fuera
-        document.addEventListener('click', function (e) {
-            const contenedor = document.getElementById('dropdown-notificaciones');
-            const menu = document.getElementById('menu-notificaciones');
-            if (contenedor && menu && !contenedor.contains(e.target)) {
-                menu.classList.add('hidden');
-            }
-        });
+    function normalizarUrlInterna(url) {
+        if (!url || url === '#') return '#';
+        try {
+            const parsed = new URL(url, window.location.origin);
+            return parsed.pathname + parsed.search + parsed.hash;
+        } catch (e) {
+            return url;
+        }
+    }
 
-        // Escuchar canal privado de notificaciones en tiempo real (Laravel Reverb)
-        if (window.Echo && userIdActual) {
-            window.Echo.private(`docente.${userIdActual}`)
-                .notification((notification) => {
-                    const toast = document.getElementById('toast-notificacion');
-                    document.getElementById('toast-notificacion-texto').textContent = notification.mensaje;
-                    toast.classList.remove('hidden');
+    function renderizarBandejaNotificaciones(data) {
+        const badge = document.getElementById('badge-notif-count');
+        const lista = document.getElementById('lista-notificaciones');
+        const formMarcarTodas = document.getElementById('form-marcar-todas');
 
-                    const badge = document.getElementById('badge-notif-count');
-                    const actual = parseInt(badge.textContent || '0', 10) + 1;
-                    badge.textContent = actual;
-                    badge.classList.remove('hidden');
-
-                    const vacio = document.getElementById('notif-vacio');
-                    if (vacio) vacio.remove();
-
-                    const lista = document.getElementById('lista-notificaciones');
-                    const detalles = [
-                        notification.hora_inicio ? `🕒 ${notification.hora_inicio} hs` : '',
-                        notification.lugar ? `📍 ${notification.lugar}` : ''
-                    ].filter(Boolean).join(' • ');
-
-                    const item = document.createElement('a');
-                    item.href = notification.url || '#';
-                    item.onclick = () => marcarNotificacionLeida(notification.id);
-                    item.className = 'block p-3.5 bg-sky-50/80 hover:bg-slate-50 transition';
-                    item.innerHTML = `
-                        <div class="flex items-start justify-between gap-2">
-                            <p class="text-xs text-slate-800 leading-relaxed font-bold">${notification.mensaje}</p>
-                            <span class="w-2 h-2 rounded-full bg-sky-600 shrink-0 mt-1"></span>
-                        </div>
-                        ${detalles ? `<p class="text-[11px] text-slate-500 mt-1">${detalles}</p>` : ''}
-                        <span class="block text-[10px] text-sky-600 font-semibold mt-1">Ahora mismo</span>
-                    `;
-                    lista.prepend(item);
-                });
+        if (badge) {
+            badge.textContent = data.no_leidas;
+            badge.classList.toggle('hidden', data.no_leidas === 0);
         }
 
-        // Actualizar contador de consultas pendientes en el navbar cada 4 segundos
-        setInterval(async () => {
-            try {
-                const res = await fetch("{{ route('panel.consultas.feed') }}", {
-                    headers: { 'Accept': 'application/json' }
-                });
-                if (!res.ok) return;
-                const data = await res.json();
-                const pendientes = (data.consultas || []).filter(c => c.estado === 'pendiente').length;
+        if (formMarcarTodas) {
+            formMarcarTodas.classList.toggle('hidden', data.no_leidas === 0);
+        }
+
+        if (!lista || !Array.isArray(data.items)) return;
+
+        if (data.items.length === 0) {
+            lista.innerHTML = `<p id="notif-vacio" class="p-6 text-center text-xs text-slate-400">No tenés notificaciones en tu bandeja.</p>`;
+            return;
+        }
+
+        lista.innerHTML = data.items.map(n => {
+            const detalles = [
+                n.hora_inicio ? `🕒 ${n.hora_inicio} hs` : '',
+                n.lugar ? `📍 ${n.lugar}` : ''
+            ].filter(Boolean).join(' • ');
+
+            const urlLimpia = normalizarUrlInterna(n.url);
+
+            return `
+                <a href="${urlLimpia}"
+                   onclick="marcarNotificacionLeida('${n.id}')"
+                   class="block p-3.5 hover:bg-slate-50 transition ${!n.leida ? 'bg-sky-50/70' : ''}">
+                    <div class="flex items-start justify-between gap-2">
+                        <p class="text-xs text-slate-800 leading-relaxed ${!n.leida ? 'font-bold' : 'font-normal'}">
+                            ${n.mensaje}
+                        </p>
+                        ${!n.leida ? '<span class="w-2 h-2 rounded-full bg-sky-600 shrink-0 mt-1"></span>' : ''}
+                    </div>
+                    ${detalles ? `<p class="text-[11px] text-slate-500 mt-1">${detalles}</p>` : ''}
+                    <span class="block text-[10px] text-slate-400 mt-1">${n.hace}</span>
+                </a>
+            `;
+        }).join('');
+    }
+
+    function mostrarToastNotificacion(notification) {
+        const toast = document.getElementById('toast-notificacion');
+        if (!toast) return;
+
+        document.getElementById('toast-notificacion-titulo').textContent =
+            notification.titulo_toast || '📌 Nueva Asignación de Evento';
+        document.getElementById('toast-notificacion-texto').textContent = notification.mensaje;
+
+        const linkToast = document.getElementById('toast-notificacion-link');
+        linkToast.href = normalizarUrlInterna(notification.url || "{{ route('admin.eventos.index', [], false) }}");
+        linkToast.textContent = notification.boton_texto || 'Ver detalle';
+
+        toast.classList.remove('hidden');
+    }
+
+    async function sincronizarNotificacionesYConsultas() {
+        try {
+            const resNotif = await fetch("{{ route('admin.notificaciones.feed', [], false) }}", {
+                headers: { 'Accept': 'application/json' },
+                cache: 'no-store'
+            });
+            if (resNotif.ok) {
+                const dataNotif = await resNotif.json();
+                renderizarBandejaNotificaciones(dataNotif);
+
+                if (dataNotif.no_leidas > totalNoLeidasPrevio && dataNotif.items.length > 0) {
+                    const ultima = dataNotif.items[0];
+                    mostrarToastNotificacion({
+                        titulo_toast: ultima.url.includes('consultas') ? '💬 Nueva Consulta de Familia' : '📌 Nueva Notificación',
+                        mensaje: ultima.mensaje,
+                        url: ultima.url,
+                        boton_texto: ultima.url.includes('consultas') ? 'Ir a Consultas' : 'Ver detalle'
+                    });
+                }
+                totalNoLeidasPrevio = dataNotif.no_leidas;
+            }
+        } catch (e) {
+            console.error('Error sincronizando notificaciones:', e);
+        }
+
+        try {
+            const resCons = await fetch("{{ route('panel.consultas.feed', [], false) }}", {
+                headers: { 'Accept': 'application/json' },
+                cache: 'no-store'
+            });
+            if (resCons.ok) {
+                const dataCons = await resCons.json();
+                const pendientes = (dataCons.consultas || []).filter(c => c.estado === 'pendiente').length;
 
                 ['badge-consultas-desktop', 'badge-consultas-mobile'].forEach(id => {
                     const badge = document.getElementById(id);
@@ -300,8 +346,32 @@
                         badge.classList.toggle('hidden', pendientes === 0);
                     }
                 });
-            } catch (e) {}
-        }, 4000);
+            }
+        } catch (e) {
+            console.error('Error sincronizando consultas:', e);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        document.addEventListener('click', function (e) {
+            const contenedor = document.getElementById('dropdown-notificaciones');
+            const menu = document.getElementById('menu-notificaciones');
+            if (contenedor && menu && !contenedor.contains(e.target)) {
+                menu.classList.add('hidden');
+            }
+        });
+
+        // Escucha instantánea por WebSocket (Laravel Reverb)
+        if (window.Echo && userIdActual) {
+            window.Echo.private(`docente.${userIdActual}`)
+                .notification((notification) => {
+                    mostrarToastNotificacion(notification);
+                    sincronizarNotificacionesYConsultas();
+                });
+        }
+
+        // Sincronización automática cada 3 segundos (funciona en local y Cloudflare Tunnel)
+        setInterval(sincronizarNotificacionesYConsultas, 3000);
     });
 
     function marcarNotificacionLeida(id) {

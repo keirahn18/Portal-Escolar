@@ -10,10 +10,15 @@ use App\Models\TipoEvento;
 use App\Models\Usuario;
 use App\Models\Institucion;
 use App\Notifications\EventoAsignadoDocente;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class EventoController extends Controller
 {
+    private const HORA_APERTURA = '07:30';
+    private const HORA_CIERRE = '18:00';
+    private const MINUTOS_MINIMOS = 15;
+
     public function index()
     {
         $categorias = CatEvento::all();
@@ -90,22 +95,10 @@ class EventoController extends Controller
         $tipoInterno = TipoEvento::where('tipo', 'Interno')->first();
         $tipoExterno = TipoEvento::where('tipo', 'Externo')->first();
 
-        // Si no es admin, forzamos tipo Externo por seguridad
         $idTipoFinal = $esAdmin ? (int) $request->fk_id_tipo_evento : $tipoExterno->id_tipo_evento;
         $esInterno = $tipoInterno && $idTipoFinal === $tipoInterno->id_tipo_evento;
 
-        $request->validate([
-            'titulo' => 'required|string|max:255',
-            'fk_id_cat_evento' => 'required|exists:cat_eventos,id_cat_evento',
-            'fk_docente_encargado' => $esInterno ? 'required|exists:usuarios,id_usuario' : 'nullable',
-            'fecha' => 'required|date',
-            'hora_inicio' => 'nullable',
-            'hora_fin' => 'nullable',
-            'lugar' => 'nullable|string|max:255',
-            'descripcion' => 'nullable|string',
-        ], [
-            'fk_docente_encargado.required' => 'Para eventos internos debés seleccionar el docente encargado.',
-        ]);
+        $this->validarDatosEvento($request, $esInterno);
 
         $institucion = Institucion::first();
 
@@ -124,10 +117,8 @@ class EventoController extends Controller
             'estado' => 'activo',
         ]);
 
-        // Refrescar calendarios en tiempo real (público y panel)
         event(new EventoActualizado('creado'));
 
-        // Notificar al docente encargado (bandeja de entrada + tiempo real)
         if ($esInterno && $evento->fk_docente_encargado) {
             $docente = Usuario::find($evento->fk_docente_encargado);
             if ($docente) {
@@ -143,7 +134,6 @@ class EventoController extends Controller
         $evento = Evento::with('tipo')->findOrFail($id);
         $esAdmin = auth()->user()->esAdmin();
 
-        // Bloquear edición si el evento es Interno y el usuario no es Admin
         if ($evento->tipo->tipo === 'Interno' && !$esAdmin) {
             abort(403, 'Solo la administración puede editar eventos internos.');
         }
@@ -156,16 +146,7 @@ class EventoController extends Controller
         $idTipoFinal = $esAdmin ? (int) $request->fk_id_tipo_evento : $tipoExterno->id_tipo_evento;
         $esInterno = $tipoInterno && $idTipoFinal === $tipoInterno->id_tipo_evento;
 
-        $request->validate([
-            'titulo' => 'required|string|max:255',
-            'fk_id_cat_evento' => 'required|exists:cat_eventos,id_cat_evento',
-            'fk_docente_encargado' => $esInterno ? 'required|exists:usuarios,id_usuario' : 'nullable',
-            'fecha' => 'required|date',
-            'hora_inicio' => 'nullable',
-            'hora_fin' => 'nullable',
-            'lugar' => 'nullable|string|max:255',
-            'descripcion' => 'nullable|string',
-        ]);
+        $this->validarDatosEvento($request, $esInterno);
 
         $evento->update([
             'titulo' => trim($request->titulo),
@@ -179,10 +160,8 @@ class EventoController extends Controller
             'descripcion' => trim($request->descripcion),
         ]);
 
-        // Refrescar calendarios en tiempo real
         event(new EventoActualizado('actualizado'));
 
-        // Notificar solo si es interno y se asignó o cambió el docente encargado
         if ($esInterno && $evento->fk_docente_encargado && (int) $evento->fk_docente_encargado !== (int) $docenteAnterior) {
             $docente = Usuario::find($evento->fk_docente_encargado);
             if ($docente) {
@@ -203,9 +182,67 @@ class EventoController extends Controller
 
         $evento->delete();
 
-        // Refrescar calendarios en tiempo real
         event(new EventoActualizado('eliminado'));
 
         return redirect()->route('admin.eventos.index')->with('status', '¡Evento eliminado del calendario!');
+    }
+
+    /**
+     * Valida campos generales y reglas de horario escolar (07:30 a 18:00, mín. 15 min).
+     */
+    private function validarDatosEvento(Request $request, bool $esInterno): void
+    {
+        $apertura = Carbon::createFromFormat('H:i', self::HORA_APERTURA);
+        $cierre = Carbon::createFromFormat('H:i', self::HORA_CIERRE);
+
+        $request->validate([
+            'titulo' => 'required|string|max:255',
+            'fk_id_cat_evento' => 'required|exists:cat_eventos,id_cat_evento',
+            'fk_docente_encargado' => $esInterno ? 'required|exists:usuarios,id_usuario' : 'nullable',
+            'fecha' => 'required|date',
+            'hora_inicio' => [
+                'nullable',
+                'date_format:H:i',
+                function ($attribute, $value, $fail) use ($apertura, $cierre) {
+                    $inicio = Carbon::createFromFormat('H:i', $value);
+                    if ($inicio->lt($apertura) || $inicio->gt($cierre)) {
+                        $fail('La hora de inicio debe estar dentro del horario escolar (07:30 a 18:00).');
+                    }
+                },
+            ],
+            'hora_fin' => [
+                'nullable',
+                'prohibited_if:hora_inicio,null',
+                'date_format:H:i',
+                function ($attribute, $value, $fail) use ($request, $apertura, $cierre) {
+                    $fin = Carbon::createFromFormat('H:i', $value);
+
+                    if ($fin->lt($apertura) || $fin->gt($cierre)) {
+                        $fail('La hora de finalización debe estar dentro del horario escolar (07:30 a 18:00).');
+                        return;
+                    }
+
+                    if ($request->filled('hora_inicio') && preg_match('/^\d{2}:\d{2}$/', $request->hora_inicio)) {
+                        $inicio = Carbon::createFromFormat('H:i', $request->hora_inicio);
+
+                        if ($fin->lte($inicio)) {
+                            $fail('La hora de finalización debe ser posterior a la hora de inicio.');
+                            return;
+                        }
+
+                        if ($inicio->diffInMinutes($fin) < self::MINUTOS_MINIMOS) {
+                            $fail('El evento debe durar al menos ' . self::MINUTOS_MINIMOS . ' minutos.');
+                        }
+                    }
+                },
+            ],
+            'lugar' => 'nullable|string|max:255',
+            'descripcion' => 'nullable|string',
+        ], [
+            'fk_docente_encargado.required' => 'Para eventos internos debés seleccionar el docente encargado.',
+            'hora_fin.prohibited_if' => 'No podés cargar una hora de finalización sin haber cargado primero la hora de inicio.',
+            'hora_inicio.date_format' => 'El formato de la hora de inicio no es válido.',
+            'hora_fin.date_format' => 'El formato de la hora de finalización no es válido.',
+        ]);
     }
 }

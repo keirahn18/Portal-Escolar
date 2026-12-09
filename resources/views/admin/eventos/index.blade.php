@@ -65,7 +65,7 @@
         <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 sm:p-7 space-y-5 max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h3 id="modal-titulo" class="text-lg font-bold text-slate-800">Agendar Nuevo Evento</h3>
-                <button type="button" onclick="cerrarModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+                <button type="button" onclick="cerrarModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold cursor-pointer">&times;</button>
             </div>
 
             <!-- Información del creador (solo visible para Admin al abrir un evento existente) -->
@@ -79,6 +79,10 @@
             <!-- Aviso solo lectura cuando un docente abre un evento interno -->
             <div id="aviso-solo-lectura" class="hidden bg-amber-50 border-l-4 border-amber-500 p-3 rounded-r-xl text-xs text-amber-800">
                 Este es un <strong>evento interno</strong> gestionado por la administración. Podés consultar los detalles pero no modificarlo.
+            </div>
+
+            <!-- Mensaje inline de error de validación en el formulario -->
+            <div id="error-horario-box" class="hidden bg-red-50 border-l-4 border-red-600 p-3 rounded-r-xl text-xs text-red-700 font-medium">
             </div>
 
             <form id="form-evento" action="{{ route('admin.eventos.store') }}" method="POST" class="space-y-4">
@@ -149,21 +153,45 @@
                 </div>
                 @endif
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1 uppercase">Fecha</label>
-                        <input type="date" name="fecha" id="ev-fecha" required
-                            class="campo-editable w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
+                <!-- Fecha y Horarios -->
+                <div class="space-y-2.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1 uppercase">Fecha</label>
+                            <input type="date" name="fecha" id="ev-fecha" required
+                                class="campo-editable w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1 uppercase">Hora Desde</label>
+                            <input type="time" name="hora_inicio" id="ev-inicio" min="07:30" max="18:00"
+                                oninput="actualizarRestriccionesHorario()" onchange="actualizarRestriccionesHorario()"
+                                class="campo-editable w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1 uppercase">Hora Hasta</label>
+                            <input type="time" name="hora_fin" id="ev-fin" min="07:45" max="18:00" disabled
+                                oninput="validarCoherenciaHorario()" onchange="validarCoherenciaHorario()"
+                                class="campo-editable w-full px-3 py-2 text-sm border border-slate-300 rounded-xl disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed">
+                        </div>
                     </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1 uppercase">Hora Inicio</label>
-                        <input type="time" name="hora_inicio" id="ev-inicio"
-                            class="campo-editable w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1 uppercase">Hora Fin</label>
-                        <input type="time" name="hora_fin" id="ev-fin"
-                            class="campo-editable w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
+
+                    <!-- Lista vertical de requisitos del horario debajo de los campos -->
+                    <div id="lista-requisitos-horario" class="bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2.5">
+                        <p class="text-[11px] font-semibold text-slate-700 mb-1">Requisitos para la carga de horarios (opcional):</p>
+                        <ul class="space-y-1 text-[11px] text-slate-600">
+                            <li id="req-rango" class="flex items-start gap-1.5">
+                                <span class="req-icon font-bold text-slate-400">•</span>
+                                <span>El rango horario escolar permitido es de <strong>07:30 a 18:00 hs</strong>.</span>
+                            </li>
+                            <li id="req-dependencia" class="flex items-start gap-1.5">
+                                <span class="req-icon font-bold text-slate-400">•</span>
+                                <span>No se puede cargar <strong>Hora Hasta</strong> sin haber cargado primero <strong>Hora Desde</strong>.</span>
+                            </li>
+                            <li id="req-coherencia" class="flex items-start gap-1.5">
+                                <span class="req-icon font-bold text-slate-400">•</span>
+                                <span>La <strong>Hora Hasta</strong> debe ser posterior a <strong>Hora Desde</strong> con una duración mínima de <strong>15 minutos</strong>.</span>
+                            </li>
+                        </ul>
                     </div>
                 </div>
 
@@ -179,18 +207,33 @@
                         class="campo-editable w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl"></textarea>
                 </div>
 
+                <!-- Confirmación inline para eliminar (sin window.confirm) -->
+                <div id="panel-confirmar-eliminar" class="hidden bg-red-50 border border-red-200 rounded-xl p-3.5 space-y-2.5">
+                    <p class="text-xs font-semibold text-red-800">
+                        ¿Confirmás que querés eliminar este evento del calendario? Esta acción no se puede deshacer.
+                    </p>
+                    <div class="flex items-center justify-end gap-2">
+                        <button type="button" onclick="cancelarEliminar()" class="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-800 bg-white border border-slate-300 rounded-lg cursor-pointer">
+                            No, mantener
+                        </button>
+                        <button type="button" onclick="ejecutarEliminar()" class="px-3 py-1.5 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-lg cursor-pointer">
+                            Sí, eliminar evento
+                        </button>
+                    </div>
+                </div>
+
                 <div class="flex items-center justify-between pt-4 border-t border-slate-100">
                     <div id="contenedor-eliminar" class="hidden">
-                        <button type="button" onclick="confirmarEliminar()" class="text-xs font-bold text-red-600 hover:text-red-800 px-3 py-2 rounded-lg hover:bg-red-50 transition">
+                        <button type="button" onclick="mostrarConfirmacionEliminar()" class="text-xs font-bold text-red-600 hover:text-red-800 px-3 py-2 rounded-lg hover:bg-red-50 transition cursor-pointer">
                             Eliminar Evento
                         </button>
                     </div>
 
                     <div class="flex items-center gap-2 ml-auto">
-                        <button type="button" onclick="cerrarModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800">
+                        <button type="button" onclick="cerrarModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 cursor-pointer">
                             Cerrar
                         </button>
-                        <button type="submit" id="btn-guardar-evento" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow">
+                        <button type="submit" id="btn-guardar-evento" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow cursor-pointer">
                             Guardar Evento
                         </button>
                     </div>
@@ -216,21 +259,28 @@
         const formMethod = document.getElementById('form-method');
         const modalTitulo = document.getElementById('modal-titulo');
         const contenedorEliminar = document.getElementById('contenedor-eliminar');
+        const panelConfirmarEliminar = document.getElementById('panel-confirmar-eliminar');
         const btnGuardar = document.getElementById('btn-guardar-evento');
         const avisoSoloLectura = document.getElementById('aviso-solo-lectura');
+        const errorHorarioBox = document.getElementById('error-horario-box');
         const formEliminar = document.getElementById('form-eliminar-evento');
+
+        const HORA_MIN = '07:30';
+        const HORA_MAX = '18:00';
+        const MINUTOS_MINIMOS = 15;
 
         document.addEventListener('DOMContentLoaded', function() {
             const calendarEl = document.getElementById('calendar');
             const calendar = new FullCalendar.Calendar(calendarEl, {
                 initialView: 'dayGridMonth',
                 locale: 'es',
+                eventDisplay: 'block',
                 headerToolbar: {
                     left: 'prev,next today',
                     center: 'title',
                     right: 'dayGridMonth,listMonth'
                 },
-                events: "{{ route('admin.eventos.feed') }}",
+                events: "{{ route('admin.eventos.feed', [], false) }}",
                 dateClick: function(info) {
                     abrirModalCrear(info.dateStr);
                 },
@@ -246,7 +296,163 @@
                         calendar.refetchEvents();
                     });
             }
+
+            // Validación antes de enviar el formulario (sin alert)
+            form.addEventListener('submit', function(e) {
+                if (!validarCoherenciaHorario()) {
+                    e.preventDefault();
+                }
+            });
         });
+
+        function sumarMinutosHora(horaStr, minutosASumar) {
+            const [h, m] = horaStr.split(':').map(Number);
+            const totalMin = h * 60 + m + minutosASumar;
+            const nuevasH = String(Math.floor(totalMin / 60)).padStart(2, '0');
+            const nuevosM = String(totalMin % 60).padStart(2, '0');
+            return `${nuevasH}:${nuevosM}`;
+        }
+
+        function marcarRequisito(idElemento, estado) {
+            const item = document.getElementById(idElemento);
+            if (!item) return;
+            const icon = item.querySelector('.req-icon');
+
+            item.classList.remove('text-slate-600', 'text-emerald-700', 'text-red-600', 'font-medium');
+            icon.classList.remove('text-slate-400', 'text-emerald-600', 'text-red-600');
+
+            if (estado === 'ok') {
+                item.classList.add('text-emerald-700', 'font-medium');
+                icon.classList.add('text-emerald-600');
+                icon.textContent = '✓';
+            } else if (estado === 'error') {
+                item.classList.add('text-red-600', 'font-medium');
+                icon.classList.add('text-red-600');
+                icon.textContent = '✕';
+            } else {
+                item.classList.add('text-slate-600');
+                icon.classList.add('text-slate-400');
+                icon.textContent = '•';
+            }
+        }
+
+        function mostrarErrorHorario(mensaje) {
+            if (mensaje) {
+                errorHorarioBox.textContent = mensaje;
+                errorHorarioBox.classList.remove('hidden');
+            } else {
+                errorHorarioBox.textContent = '';
+                errorHorarioBox.classList.add('hidden');
+            }
+        }
+
+        function actualizarRestriccionesHorario() {
+            const inputInicio = document.getElementById('ev-inicio');
+            const inputFin = document.getElementById('ev-fin');
+
+            if (inputInicio.disabled) {
+                inputFin.disabled = true;
+                mostrarErrorHorario('');
+                marcarRequisito('req-rango', 'neutral');
+                marcarRequisito('req-dependencia', 'neutral');
+                marcarRequisito('req-coherencia', 'neutral');
+                return true;
+            }
+
+            if (!inputInicio.value) {
+                inputFin.value = '';
+                inputFin.disabled = true;
+                mostrarErrorHorario('');
+                marcarRequisito('req-rango', 'neutral');
+                marcarRequisito('req-dependencia', 'neutral');
+                marcarRequisito('req-coherencia', 'neutral');
+                return true;
+            }
+
+            // Hay Hora Desde cargada -> habilitar Hora Hasta si entra en el rango
+            marcarRequisito('req-dependencia', 'ok');
+
+            if (inputInicio.value < HORA_MIN || inputInicio.value > HORA_MAX) {
+                inputFin.value = '';
+                inputFin.disabled = true;
+                marcarRequisito('req-rango', 'error');
+                marcarRequisito('req-coherencia', 'neutral');
+                mostrarErrorHorario('La Hora Desde debe estar dentro del horario escolar (07:30 a 18:00 hs).');
+                return false;
+            }
+
+            marcarRequisito('req-rango', 'ok');
+
+            const minFin = sumarMinutosHora(inputInicio.value, MINUTOS_MINIMOS);
+            if (minFin > HORA_MAX) {
+                inputFin.value = '';
+                inputFin.disabled = true;
+                marcarRequisito('req-coherencia', 'neutral');
+                mostrarErrorHorario('');
+                return true;
+            }
+
+            inputFin.disabled = false;
+            inputFin.min = minFin;
+            inputFin.max = HORA_MAX;
+
+            return validarCoherenciaHorario();
+        }
+
+        function validarCoherenciaHorario() {
+            const inputInicio = document.getElementById('ev-inicio');
+            const inputFin = document.getElementById('ev-fin');
+
+            if (inputInicio.disabled) return true;
+
+            if (!inputInicio.value) {
+                if (inputFin.value) {
+                    marcarRequisito('req-dependencia', 'error');
+                    mostrarErrorHorario('No podés cargar Hora Hasta sin haber cargado primero Hora Desde.');
+                    return false;
+                }
+                mostrarErrorHorario('');
+                return true;
+            }
+
+            if (inputInicio.value < HORA_MIN || inputInicio.value > HORA_MAX) {
+                marcarRequisito('req-rango', 'error');
+                mostrarErrorHorario('La Hora Desde debe estar dentro del horario escolar (07:30 a 18:00 hs).');
+                return false;
+            }
+
+            if (!inputFin.value) {
+                marcarRequisito('req-rango', 'ok');
+                marcarRequisito('req-coherencia', 'neutral');
+                mostrarErrorHorario('');
+                return true;
+            }
+
+            if (inputFin.value > HORA_MAX || inputFin.value < HORA_MIN) {
+                marcarRequisito('req-rango', 'error');
+                mostrarErrorHorario('La Hora Hasta no puede superar las 18:00 hs.');
+                return false;
+            }
+
+            marcarRequisito('req-rango', 'ok');
+
+            const minFin = sumarMinutosHora(inputInicio.value, MINUTOS_MINIMOS);
+            if (inputFin.value <= inputInicio.value) {
+                marcarRequisito('req-coherencia', 'error');
+                mostrarErrorHorario('La Hora Hasta no puede ser igual o anterior a la Hora Desde.');
+                return false;
+            }
+
+            if (inputFin.value < minFin) {
+                marcarRequisito('req-coherencia', 'error');
+                mostrarErrorHorario(`La duración mínima del evento debe ser de 15 minutos (Hora Hasta mínima: ${minFin} hs).`);
+                return false;
+            }
+
+            marcarRequisito('req-coherencia', 'ok');
+            mostrarErrorHorario('');
+            return true;
+        }
 
         function toggleDocenteEncargado() {
             if (!esAdmin) return;
@@ -284,7 +490,10 @@
             form.action = "{{ route('admin.eventos.store') }}";
             formMethod.value = 'POST';
             form.reset();
+            mostrarErrorHorario('');
+            cancelarEliminar();
             setModoEdicion(true);
+            actualizarRestriccionesHorario();
 
             if (fechaSeleccionada) {
                 document.getElementById('ev-fecha').value = fechaSeleccionada;
@@ -311,6 +520,8 @@
             form.action = `/admin/eventos/${event.id}`;
             formMethod.value = 'PUT';
             formEliminar.action = `/admin/eventos/${event.id}`;
+            mostrarErrorHorario('');
+            cancelarEliminar();
 
             document.getElementById('ev-titulo').value = props.titulo_original;
             document.getElementById('ev-categoria').value = props.fk_id_cat_evento;
@@ -351,6 +562,7 @@
             document.getElementById('ev-descripcion').value = props.descripcion || '';
 
             setModoEdicion(puedeEditar);
+            actualizarRestriccionesHorario();
 
             if (puedeEditar) {
                 contenedorEliminar.classList.remove('hidden');
@@ -363,14 +575,22 @@
         }
 
         function cerrarModal() {
+            cancelarEliminar();
+            mostrarErrorHorario('');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }
 
-        function confirmarEliminar() {
-            if (confirm('¿Estás segura de eliminar este evento del calendario?')) {
-                formEliminar.submit();
-            }
+        function mostrarConfirmacionEliminar() {
+            panelConfirmarEliminar.classList.remove('hidden');
+        }
+
+        function cancelarEliminar() {
+            panelConfirmarEliminar.classList.add('hidden');
+        }
+
+        function ejecutarEliminar() {
+            formEliminar.submit();
         }
     </script>
 

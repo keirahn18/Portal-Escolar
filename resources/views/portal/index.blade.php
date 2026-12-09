@@ -100,129 +100,56 @@
         </div>
     </section>
 
-    <!-- 3. CARTELERA DE NOTICIAS PUBLICADAS (CON BUSCADOR, PAGINACIÓN Y TIEMPO REAL) -->
+    <!-- 3. CARTELERA DE NOTICIAS PUBLICADAS (FILTRADO AUTOMÁTICO SIN RECARGA + TIEMPO REAL) -->
     <section id="noticias" class="py-14 sm:py-16 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div>
                 <span class="text-xs font-bold uppercase tracking-widest text-sky-700">Actualidad Escolar</span>
                 <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">Noticias y Comunicados</h2>
-                <p class="text-slate-500 text-xs sm:text-sm mt-1">
+                <p id="contador-publicaciones" class="text-slate-500 text-xs sm:text-sm mt-1">
                     Mostrando {{ $publicaciones->firstItem() ?? 0 }} a {{ $publicaciones->lastItem() ?? 0 }} de {{ $publicaciones->total() }} publicaciones
                 </p>
             </div>
 
-            <!-- Buscador de Noticias -->
-            <form action="{{ route('portal.index') }}#noticias" method="GET" class="w-full lg:w-96">
-                @if(request('categoria'))
-                <input type="hidden" name="categoria" value="{{ request('categoria') }}">
-                @endif
+            <!-- Buscador Automático de Noticias -->
+            <form id="form-buscar-noticias" action="{{ route('portal.index') }}#noticias" method="GET" class="w-full lg:w-96">
                 <div class="relative flex items-center">
-                    <input type="text" name="buscar" value="{{ request('buscar') }}"
+                    <input type="text" id="input-buscar-noticias" name="buscar" value="{{ request('buscar') }}"
                         placeholder="Buscar por título o palabra clave..."
-                        class="w-full pl-4 pr-24 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600 shadow-2xs">
+                        autocomplete="off"
+                        class="w-full pl-4 pr-16 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600 shadow-2xs">
 
-                    @if(request('buscar'))
-                    <a href="{{ route('portal.index', request()->only('categoria')) }}#noticias"
+                    <button type="button" id="btn-limpiar-busqueda" onclick="limpiarBusquedaNoticias()"
                         title="Limpiar búsqueda"
-                        class="absolute right-16 text-xs text-slate-400 hover:text-red-600 font-bold px-1.5">
+                        class="{{ request('buscar') ? '' : 'hidden' }} absolute right-9 text-xs text-slate-400 hover:text-red-600 font-bold px-1.5 cursor-pointer">
                         ✕
-                    </a>
-                    @endif
-
-                    <button type="submit"
-                        class="absolute right-1.5 bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold px-3.5 py-1.5 rounded-lg transition cursor-pointer">
-                        Buscar
                     </button>
+
+                    <span class="absolute right-3 text-slate-400 text-sm pointer-events-none">🔍</span>
                 </div>
             </form>
         </div>
 
-        <!-- Filtros por Categoría -->
-        <div class="flex flex-wrap items-center gap-2 pb-1">
-            <a href="{{ route('portal.index', request()->only('buscar')) }}#noticias"
-                class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition {{ !request('categoria') ? 'bg-sky-700 text-white shadow-xs' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100' }}">
+        <!-- Filtros Instantáneos por Categoría -->
+        <div id="filtros-categorias" class="flex flex-wrap items-center gap-2 pb-1">
+            <button type="button" data-categoria=""
+                onclick="seleccionarCategoria('')"
+                class="btn-categoria px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer {{ !request('categoria') ? 'bg-sky-700 text-white shadow-xs' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100' }}">
                 Todas
-            </a>
+            </button>
             @foreach($categorias as $cat)
-            <a href="{{ route('portal.index', array_merge(request()->only('buscar'), ['categoria' => $cat->id_cat_publicacion])) }}#noticias"
-                class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition {{ request('categoria') == $cat->id_cat_publicacion ? 'bg-sky-700 text-white shadow-xs' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100' }}">
+            <button type="button" data-categoria="{{ $cat->id_cat_publicacion }}"
+                onclick="seleccionarCategoria('{{ $cat->id_cat_publicacion }}')"
+                class="btn-categoria px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer {{ request('categoria') == $cat->id_cat_publicacion ? 'bg-sky-700 text-white shadow-xs' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100' }}">
                 {{ $cat->nombre }}
-            </a>
+            </button>
             @endforeach
         </div>
 
-        <!-- Grilla de Noticias -->
-        <div id="grid-noticias" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
-            @forelse ($publicaciones as $pub)
-            @php
-            $imagenes = $pub->bloques->where('tipo', 'imagen');
-            $primerTexto = $pub->bloques->where('tipo', 'texto')->first();
-            @endphp
-            <article data-noticia-id="{{ $pub->id_publicacion }}" class="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden flex flex-col justify-between hover:shadow-md transition group">
-                <div>
-                    <a href="{{ route('portal.noticia', $pub->id_publicacion) }}" class="block relative h-52 bg-slate-100 overflow-hidden">
-                        @if($imagenes->isNotEmpty())
-                        <img src="{{ asset($imagenes->first()->ruta_img) }}" alt="{{ $pub->titulo }}"
-                            class="h-full w-full object-cover group-hover:scale-105 transition duration-300">
-                        @if($imagenes->count() > 1)
-                        <span class="absolute bottom-2.5 right-2.5 bg-slate-900/75 text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg">
-                            +{{ $imagenes->count() - 1 }} fotos
-                        </span>
-                        @endif
-                        @else
-                        <div class="h-full w-full bg-gradient-to-br from-sky-50 to-slate-100 flex flex-col items-center justify-center text-sky-800/60 p-4 text-center">
-                            <img src="{{ asset('images/logo.jpeg') }}" alt="Logo" class="h-14 w-auto opacity-40 mb-2">
-                            <span class="text-xs font-semibold">Comunicado Institucional</span>
-                        </div>
-                        @endif
-                        <span class="absolute top-3 left-3 bg-sky-700 text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg shadow-xs">
-                            {{ $pub->categoria->nombre }}
-                        </span>
-                    </a>
-
-                    <div class="p-6 space-y-3">
-                        <div class="text-xs text-slate-400 font-medium">
-                            📅 {{ $pub->fecha_publicacion->format('d/m/Y') }}
-                        </div>
-
-                        <h3 class="font-bold text-slate-900 text-lg leading-snug line-clamp-2 group-hover:text-sky-700 transition">
-                            <a href="{{ route('portal.noticia', $pub->id_publicacion) }}">
-                                {{ $pub->titulo }}
-                            </a>
-                        </h3>
-
-                        <p class="text-slate-600 text-sm line-clamp-3 leading-relaxed">
-                            {{ $primerTexto ? $primerTexto->contenido_texto : 'Hacé clic para ver el detalle completo de esta publicación.' }}
-                        </p>
-                    </div>
-                </div>
-
-                <div class="px-6 py-4 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between">
-                    <a href="{{ route('portal.noticia', $pub->id_publicacion) }}"
-                        class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 hover:text-sky-900 transition">
-                        <span>Leer publicación completa</span>
-                        <span>→</span>
-                    </a>
-                </div>
-            </article>
-            @empty
-            <div id="estado-vacio-noticias" class="col-span-full bg-white rounded-2xl p-12 text-center text-slate-400 border border-slate-200/80 space-y-2">
-                <p class="text-base font-semibold text-slate-600">No se encontraron publicaciones con esos criterios.</p>
-                @if(request('buscar') || request('categoria'))
-                <a href="{{ route('portal.index') }}#noticias" class="inline-block text-xs font-bold text-sky-700 hover:underline">
-                    Restablecer filtros y ver todas las noticias
-                </a>
-                @endif
-            </div>
-            @endforelse
+        <!-- Contenedor dinámico de Grilla y Paginación -->
+        <div id="contenedor-noticias-ajax" class="space-y-8 transition-opacity duration-200">
+            @include('portal.partials.noticias-grid', ['publicaciones' => $publicaciones])
         </div>
-
-        <!-- Navegación de Páginas (Paginación) -->
-        @if($publicaciones->hasPages())
-        <div class="pt-4">
-            {{ $publicaciones->links() }}
-        </div>
-        @endif
     </section>
 
     <!-- 4. CALENDARIO ESCOLAR PÚBLICO (SOLO EVENTOS EXTERNOS) -->
@@ -319,8 +246,6 @@
                 <p>Portal Oficial de Comunicación Institucional</p>
                 <p class="mt-1">Información actualizada para estudiantes, familias y docentes.</p>
             </div>
-
-            
         </div>
     </footer>
 
@@ -328,6 +253,15 @@
     <x-chatbox-portal />
 
     <script>
+        let categoriaSeleccionada = @json(request('categoria', ''));
+        let timerBusqueda = null;
+        let controladorFetch = null;
+
+        const inputBuscar = document.getElementById('input-buscar-noticias');
+        const btnLimpiar = document.getElementById('btn-limpiar-busqueda');
+        const contenedorAjax = document.getElementById('contenedor-noticias-ajax');
+        const contadorPublicaciones = document.getElementById('contador-publicaciones');
+
         document.addEventListener('DOMContentLoaded', function() {
             const calendarEl = document.getElementById('public-calendar');
             const calendar = new FullCalendar.Calendar(calendarEl, {
@@ -388,7 +322,102 @@
                         actualizarCarteleraEnVivo(e.noticia, e.accion);
                     });
             }
+
+            // Evitar envío tradicional del formulario de búsqueda
+            document.getElementById('form-buscar-noticias').addEventListener('submit', function(e) {
+                e.preventDefault();
+                clearTimeout(timerBusqueda);
+                filtrarNoticiasSinRecarga();
+            });
+
+            // Filtrado automático al escribir (debounce 300ms)
+            inputBuscar.addEventListener('input', function() {
+                btnLimpiar.classList.toggle('hidden', !inputBuscar.value.trim());
+                clearTimeout(timerBusqueda);
+                timerBusqueda = setTimeout(() => {
+                    filtrarNoticiasSinRecarga();
+                }, 300);
+            });
+
+            // Interceptar enlaces de paginación para cambiar de página sin recargar
+            contenedorAjax.addEventListener('click', function(e) {
+                const enlacePagina = e.target.closest('#paginacion-noticias a');
+                if (enlacePagina) {
+                    e.preventDefault();
+                    filtrarNoticiasSinRecarga(enlacePagina.href);
+                }
+            });
         });
+
+        function seleccionarCategoria(idCategoria) {
+            categoriaSeleccionada = String(idCategoria);
+
+            // Actualizar estilos visuales de los botones de categoría al instante
+            document.querySelectorAll('.btn-categoria').forEach(btn => {
+                const esActiva = btn.getAttribute('data-categoria') === categoriaSeleccionada;
+                btn.className = esActiva
+                    ? 'btn-categoria px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-sky-700 text-white shadow-xs'
+                    : 'btn-categoria px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-white text-slate-600 border border-slate-200 hover:bg-slate-100';
+            });
+
+            filtrarNoticiasSinRecarga();
+        }
+
+        function limpiarBusquedaNoticias() {
+            inputBuscar.value = '';
+            btnLimpiar.classList.add('hidden');
+            filtrarNoticiasSinRecarga();
+        }
+
+        function restablecerFiltrosNoticias() {
+            inputBuscar.value = '';
+            btnLimpiar.classList.add('hidden');
+            seleccionarCategoria('');
+        }
+
+        async function filtrarNoticiasSinRecarga(urlDestino = null) {
+            if (controladorFetch) {
+                controladorFetch.abort();
+            }
+            controladorFetch = new AbortController();
+
+            const url = urlDestino
+                ? new URL(urlDestino)
+                : new URL("{{ route('portal.index') }}", window.location.origin);
+
+            if (!urlDestino) {
+                const texto = inputBuscar.value.trim();
+                if (categoriaSeleccionada) url.searchParams.set('categoria', categoriaSeleccionada);
+                if (texto) url.searchParams.set('buscar', texto);
+            }
+
+            contenedorAjax.classList.add('opacity-50');
+
+            try {
+                const respuesta = await fetch(url.toString(), {
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json'
+                    },
+                    signal: controladorFetch.signal
+                });
+
+                if (!respuesta.ok) return;
+
+                const data = await respuesta.json();
+                contenedorAjax.innerHTML = data.html;
+                contadorPublicaciones.textContent = data.contador;
+
+                // Actualizar la barra de direcciones sin recargar la página
+                window.history.replaceState({}, '', url.pathname + url.search + '#noticias');
+            } catch (error) {
+                if (error.name !== 'AbortError') {
+                    console.error('Error al filtrar noticias:', error);
+                }
+            } finally {
+                contenedorAjax.classList.remove('opacity-50');
+            }
+        }
 
         function cerrarModalPublico() {
             const modal = document.getElementById('modal-evento-publico');
@@ -409,8 +438,7 @@
             }
 
             // Si hay filtro por categoría activo y no coincide, quitar si estaba o ignorar
-            const categoriaActiva = new URLSearchParams(window.location.search).get('categoria');
-            if (categoriaActiva && String(categoriaActiva) !== String(noticia.categoria_id)) {
+            if (categoriaSeleccionada && String(categoriaSeleccionada) !== String(noticia.categoria_id)) {
                 if (tarjetaExistente) tarjetaExistente.remove();
                 return;
             }

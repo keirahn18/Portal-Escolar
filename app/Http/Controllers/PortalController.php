@@ -15,8 +15,7 @@ class PortalController extends Controller
      */
     public function index(Request $request)
     {
-        $institucion = Institucion::first();
-        $categorias = CatPublicacion::all();
+        $institucion = Institucion::first();$categorias = CatPublicacion::all();
 
         $query = Publicacion::with(['categoria', 'bloques', 'usuario'])
             ->where('estado', 'publicado')
@@ -24,30 +23,34 @@ class PortalController extends Controller
 
         // Filtro por categoría
         if ($request->filled('categoria')) {
-            $query->where('fk_id_cat_publicacion', $request->categoria);
+            $query->where('fk_id_cat_publicacion',$request->categoria);
         }
 
         // Buscador por título o contenido de los bloques
-        if ($request->filled('buscar')) {
-            $termino = trim($request->buscar);
-            $query->where(function ($q) use ($termino) {
-                $q->where('titulo', 'like', "%{$termino}%")
-                  ->orWhereHas('bloques', function ($b) use ($termino) {
-                      $b->where('tipo', 'texto')
+        if ($request->filled('buscar')) {$termino = trim($request->buscar);$query->where(function ($q) use ($termino) {
+                $q->where('titulo', 'like', "\%{$termino}%")
+                  ->orWhereHas('bloques', function ($b) use ($termino) {$b->where('tipo', 'texto')
                         ->where('contenido_texto', 'like', "%{$termino}%");
                   });
             });
         }
 
-        // Paginación de 6 noticias por página conservando filtros y ancla #noticias
-        $publicaciones = $query->paginate(6)
+        // Paginación de 6 noticias por página conservando filtros
+        $publicaciones =$query->paginate(6)
             ->withQueryString()
             ->fragment('noticias');
 
+        // Si es filtrado dinámico sin recarga (AJAX), devolvemos solo el parcial + contador
+        if ($request->ajax()) {
+            return response()->json([
+                'html' => view('portal.partials.noticias-grid', compact('publicaciones'))->render(),
+                'contador' => "Mostrando " . ($publicaciones->firstItem() ?? 0) . " a " . ($publicaciones->lastItem() ?? 0) . " de " . $publicaciones->total() . " publicaciones",
+            ]);
+        }
+
         // Próximos 4 eventos externos activos para el resumen lateral del calendario
         $proximosEventos = Evento::with('categoria')
-            ->whereHas('tipo', function ($q) {
-                $q->where('tipo', 'Externo');
+            ->whereHas('tipo', function ($q) {$q->where('tipo', 'Externo');
             })
             ->where('estado', 'activo')
             ->whereDate('fecha', '>=', now()->toDateString())
@@ -63,8 +66,7 @@ class PortalController extends Controller
      */
     public function showNoticia($id)
     {
-        $institucion = Institucion::first();
-        $publicacion = Publicacion::with(['categoria', 'bloques', 'usuario'])
+        $institucion = Institucion::first();$publicacion = Publicacion::with(['categoria', 'bloques', 'usuario'])
             ->where('estado', 'publicado')
             ->findOrFail($id);
 
@@ -77,20 +79,18 @@ class PortalController extends Controller
     public function eventosFeed()
     {
         $eventos = Evento::with(['categoria', 'tipo'])
-            ->whereHas('tipo', function ($q) {
-                $q->where('tipo', 'Externo');
+            ->whereHas('tipo', function ($q) {$q->where('tipo', 'Externo');
             })
             ->where('estado', 'activo')
             ->get()
             ->map(function ($evento) {
-                $start = $evento->fecha->format('Y-m-d');
+                $start =$evento->fecha->format('Y-m-d');
                 if ($evento->hora_inicio) {
-                    $start .= 'T' . $evento->hora_inicio;
+                    $start .= 'T' .$evento->hora_inicio;
                 }
 
                 $end = null;
-                if ($evento->hora_fin) {
-                    $end = $evento->fecha->format('Y-m-d') . 'T' . $evento->hora_fin;
+                if ($evento->hora_fin) {$end = $evento->fecha->format('Y-m-d') . 'T' .$evento->hora_fin;
                 }
 
                 return [
